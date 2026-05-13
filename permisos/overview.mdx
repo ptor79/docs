@@ -1,0 +1,23 @@
+---
+title: "Sistema de permisos (CASL)"
+description: "Contrato en @wheelbase/types, API Nest y composables Nuxt 4."
+---
+
+En Wheelbase el control de acceso combina tres oficios que rara vez cenan juntos sin discutir el vino:
+
+- **Contrato compartido** (`Action`, `PolicyResource`, `Policy`, `PolicyGroupName` en `@wheelbase/types`).
+- **Backend NestJS**: `PoliciesGuard`, `CaslAbilityFactory` y catálogo expuesto vía módulo CASL.
+- **Nuxt 4**: `usePermissions()`, middleware de rutas y filtros opcionales en el sidebar.
+
+Páginas de esta sección (léelas en orden si puedes; el caos ama a quien salta al capítulo del plot twist):
+
+- [¿Qué es una policy?](/permisos/que-es-una-policy)
+- [¿Qué es un policy group?](/permisos/que-es-un-policy-group)
+- [Policies y policy groups](/permisos/sistema-de-politicas)
+- [Configurar permisos en la app](/permisos/configurar-permisos-en-la-app)
+- [Proteger rutas con policies](/permisos/rutas-middleware-permisos)
+- [Guards y policies en Nest](/permisos/guards-y-policies)
+
+<Note>
+CASL no es magia: es burocracia bien aceitada. Si algo “debería estar prohibido” y no lo está, casi siempre es culpa del mapa, no del hechicero.
+</Note>

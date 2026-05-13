@@ -1,0 +1,43 @@
+---
+title: "¿Cómo aplico guards y policies en rutas Nest?"
+description: "PoliciesGuard, CASL, helper @Policies() y JwtAuthGuard."
+---
+
+## Decorador de metadata
+
+El decorador `@Policies` es la etiqueta en el sobre: dice qué acción intentas sobre qué recurso antes de que el guard abra el sobre y huela el JWT.
+
+```typescript
+import { Policies } from 'src/casl/infrastructure/guards/policies.guard';
+import { Action } from 'src/casl/infrastructure/types/actions.type';
+import { PolicyResource } from '@wheelbase/types';
+
+@Post()
+@UseGuards(JwtAuthGuard, PoliciesGuard)
+@Policies({ action: Action.Create, resource: PolicyResource.example })
+async create(@Body() body: CreateDto) {
+	// ...
+}
+```
+
+`PoliciesGuard` lee el JWT, si el usuario es **superadmin** deja pasar, si no construye la ability con `CaslAbilityFactory` y comprueba cada policy registrada en el handler—menos teatro, más trámite.
+
+## Catálogo que ve el front
+
+El mismo `PolicyResource` y `Action` deben existir en `@wheelbase/types` para que el cliente pueda pedir `/casl/policies` y evaluar `usePermissions().policy()` con las mismas claves. Si no coinciden, tendrás el bug favorito de los mortales: “en mi máquina sí tenía permiso”.
+
+## Grupos en usuario
+
+Para asignar o quitar grupos desde backend:
+
+```typescript
+// PermissionsService (resumen)
+await permissionsService.addGroupToUser(userId, PolicyGroupName.admin);
+await permissionsService.removeGroupToUser(userId, PolicyGroupName.admin);
+```
+
+Persisten en el array `policyGroups` del usuario (ver `user.schema` / `User` en types). Quitar un grupo sin quitar sus policies sueltas es posible; hacerlo al revés es filosofía para otro día.
+
+<Note>
+Un guard sin tests es un vigilante que solo vigila el café: motivado, pero quizá no en lo que importa.
+</Note>

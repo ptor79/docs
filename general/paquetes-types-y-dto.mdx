@@ -1,0 +1,91 @@
+---
+title: "¿Cómo encajan types y dto compartidos?"
+description: "Modelos en packages/types, contratos HTTP en packages/dto y su uso en front y back."
+---
+
+## ¿Qué pongo en `packages/types`?
+
+El **modelo canónico** del recurso (lo que devuelve la API y lo que el ORM intenta obedecer sin filosofar). Piensa en él como el libro de la ley: aburrido de editar, peor de ignorar.
+
+```typescript
+// packages/types/src/shop-example.ts
+import type { BaseModelWithOwners } from './base.js';
+import type { Address } from './address.js';
+
+export interface ShopExampleOpeningHours {
+	monday: string;
+	tuesday: string;
+	// ...
+}
+
+export interface ShopExample extends BaseModelWithOwners {
+	name: string;
+	description: string;
+	phone: string;
+	address: Address;
+	holidays: string[];
+	openingHours: ShopExampleOpeningHours;
+}
+```
+
+## ¿Qué pongo en `packages/dto`?
+
+**Solo interfaces** del body/query (sin decoradores) para que cualquier capa TypeScript las importe sin arrastrar `class-validator`—los decoradores son cosa de backend, como los sombreros de mago: llamativos y mal vistos en el vestuario del front.
+
+```typescript
+// packages/dto/src/shop-example.dto.ts
+import type { Address, ShopExampleOpeningHours } from '../../types/dist';
+
+export interface CreateShopExampleDto {
+	name: string;
+	phone?: string;
+	description?: string;
+	address?: Address;
+	holidays?: string[];
+	openingHours?: ShopExampleOpeningHours;
+}
+```
+
+## ¿Cómo lo implementa el backend?
+
+Una **clase** que implementa la interfaz del paquete `@wheelbase/dto` y añade validación y Swagger, es decir: el mismo contrato, pero con chaleco reflectante y silbato.
+
+```typescript
+import type { CreateShopExampleDto as ICreateShopExampleDto } from '@wheelbase/dto';
+import { IsNotEmpty, IsString, IsOptional } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+
+export default class CreateShopExampleDto implements ICreateShopExampleDto {
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty({ example: 'Mi tienda' })
+	name!: string;
+
+	@IsOptional()
+	@IsString()
+	phone?: string;
+}
+```
+
+## ¿Cómo tipa el esquema TypeORM el mismo modelo?
+
+TypeORM no lee la mente; lee el genérico. Si mientes en columnas, el runtime lo nota antes que muchos code reviews.
+
+```typescript
+import type { ShopExample } from '@wheelbase/types';
+import { EntitySchema } from 'typeorm';
+
+const ShopExampleSchema = new EntitySchema<ShopExample>({
+	name: 'shop-example',
+	tableName: 'shop-example',
+	columns: {
+		/* ...BaseModelWithOwners + campos alineados al interface */
+	},
+});
+```
+
+Si cambias el interface en `types`, el `EntitySchema<ShopExample>` te avisa cuando el shape deja de coincidir—una rareza agradable, casi bibliotecaria.
+
+<Note>
+Duplicar tipos a mano entre front y back es tentador como un pequeño dios del copiar y pegar: poderoso unos minutos, incómodo el resto de la sprint.
+</Note>

@@ -1,0 +1,20 @@
+---
+title: "¿Cómo hago el setup de un proyecto nuevo?"
+description: "Clonar, instalar y quitar demo: el ritual antes de que aparezcan los primeros bugs."
+---
+
+## 1. Monorepo y dependencias
+
+Clona el proyecto en una carpeta nueva y nómbrala como quieras: el nombre no imparte sabiduría, pero evita llamarla `final-final-v2` salvo que disfrutes del sarcasmo de tus compañeros. 
+
+```bash
+git clone <url-proyecto> <nombre-proyecto>
+cd <nombre-proyecto>
+pnpm install
+```
+
+Luego puedes eliminar el proyecto demo dentro de `apps/demo`, como quien despide al payaso cuando ya terminó la fiesta de bienvenida.
+
+<Note>
+El primer `pnpm install` tiene la solemnidad de un ritual; los siguientes son ya liturgia de oficina, con menos incienso y más café.
+</Note>

@@ -1,0 +1,28 @@
+---
+title: "Introducción: ¿Qué es el monorepo Wheelbase?"
+description: "Plantilla Turborepo: Nuxt 4 con layer compartida, NestJS y paquetes types/dto."
+---
+
+Aquí no hay mapa encantado: solo carpetas que, con paciencia de tortuga, arrastran el mismo código a producción.
+
+## Árbol orientativo
+
+```text
+monorepo/
+├── apps/
+│   ├── backend/          # NestJS + TypeORM
+│   ├── frontend/         # Frontend con Nuxt 4 que extiende packages/frontend-base
+│   └── demo/             # Ejemplo de proyecto
+├── packages/
+│   ├── dto/              # Interfaces de contrato HTTP (@wheelbase/dto)
+│   ├── types/            # Modelos y enums compartidos (@wheelbase/types)
+│   └── frontend-base/    # Layer Nuxt 4: composables, organismos, estilos
+├── package.json
+└── turbo.json
+```
+
+La documentación está agrupada en **General**, **Sistema de Permisos (CASL)**, **Frontend** y **Backend**—cuatro gremios que rara vez coinciden en el bar, pero aquí comparten repo. Si vas a usar roles y policies, empieza por [permisos y CASL](/permisos/overview) antes de que el caos te invite a un té.
+
+<Note>
+Un monorepo es como una ciudad: cada carpeta cree que es el centro del universo, y en el fondo todas comparten el mismo `pnpm-lock`.
+</Note>

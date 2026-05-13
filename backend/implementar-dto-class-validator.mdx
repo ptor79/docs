@@ -1,0 +1,48 @@
+---
+title: "¿Cómo implemento un DTO del paquete con class-validator?"
+description: "implements desde @wheelbase/dto y decoradores en la app Nest."
+---
+
+## Patrón
+
+Tres pasos, cero drama de ópera: contrato en `dto`, clase en Nest, validadores que hacen de coro sin improvisar fuera de partitura.
+
+1. Declaras el interface en `packages/dto`.
+2. En `apps/backend/.../application/dto/` creas una clase `implements` ese interface.
+3. Añades `@IsString`, `@IsOptional`, `@Type(() => ...)` para anidar objetos, y `@ApiProperty` para Swagger.
+
+```typescript
+import type { CreateShopExampleDto as ICreateShopExampleDto } from '@wheelbase/dto';
+import { IsNotEmpty, IsString, IsOptional } from 'class-validator';
+import { ApiProperty } from '@nestjs/swagger';
+
+export default class CreateShopExampleDto implements ICreateShopExampleDto {
+	@IsNotEmpty()
+	@IsString()
+	@ApiProperty({ example: 'Mi tienda' })
+	name!: string;
+
+	@IsOptional()
+	@IsString()
+	@ApiProperty({ required: false })
+	phone?: string;
+}
+```
+
+## Update = extender create
+
+Si create y update comparten campos, extender es la vía noble: menos duplicación, más tiempo para discutir nombres de variables en el canal de Slack.
+
+```typescript
+import CreateShopExampleDto from './create.dto';
+
+export default class UpdateShopExampleDto extends CreateShopExampleDto {}
+```
+
+## Por qué no poner class-validator en `packages/dto`
+
+El paquete `dto` debe seguir siendo **TypeScript puro** (consumible desde front o scripts). Los decoradores solo viven en el backend Nest—como las sombrillas: útiles en la playa del servidor, incómodas en el salón del paquete compartido.
+
+<Note>
+`class-validator` en el paquete `dto` sería invitar a un elefante a un piso de estudiantes: cabe, pero alguien pagará el arriendo tarde o temprano.
+</Note>

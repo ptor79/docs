@@ -1,0 +1,35 @@
+---
+title: "¿Cómo traduzco el texto del sidebar?"
+description: "Nuxt 4: claves i18n en alt y archivos de locale."
+---
+
+## Convención
+
+En `sidebar.routes`, el campo `alt` suele ser una **clave**, no el texto literal—el menú habla en clave; las traducciones llevan el megáfono.
+
+```typescript
+{ icon: 'ion:home-outline', alt: 'sidebar.home', path: '/example' }
+```
+
+## Dónde viven las cadenas
+
+En la layer o en tu app Nuxt 4, bajo `locales/` (por ejemplo `packages/frontend-base` o `apps/demo` según cómo tengáis i18n configurado en `nuxt.config`). Añade la misma clave en cada idioma; si no, el sidebar mostrará runas sin subtítulos, y nadie sabrá si invitabas a “Inicio” o a un hechizo.
+
+```json
+{
+	"sidebar": {
+		"home": "Inicio",
+		"pages": {
+			"title": "Páginas"
+		}
+	}
+}
+```
+
+## Por qué no hardcodear español en alt
+
+Mantienes un solo `app.config.ts` y cambias idioma sin tocar la estructura del menú; además las mismas claves pueden reutilizarse en tests de snapshot de traducciones. El hardcode es tentador como el atajo por el callejón oscuro: más rápido un día, más caro el siguiente sprint.
+
+<Note>
+Las claves i18n son runas: inútiles si nadie las traduce, poderosas si la tribu acuerda qué significa cada una.
+</Note>

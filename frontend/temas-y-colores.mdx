@@ -1,0 +1,32 @@
+---
+title: "¿Cómo configuro temas y colores?"
+description: "Nuxt 4: edita app/colors.config.ts con las escalas HSL que necesites."
+---
+
+Para cambiar la paleta **solo tienes que editar** `app/colors.config.ts` en tu app Nuxt (por ejemplo `apps/frontend/app/colors.config.ts` o `apps/demo/app/colors.config.ts`). Es el ritual más civilizado: tintas en un solo frasco, sin invocar demonios en `app.config.ts`.
+
+Ahí exportas `appColorsConfig`: objeto `colors` con escalas `100`–`900` en HSL para cada token (`primary`, `secondary`, `tertiary`, etc.)—cada tono con su puesto en la fila, como ciudadanos ordenados en una cola que nadie disfruta pero todos respetan.
+
+```typescript
+// app/colors.config.ts (extracto)
+export const appColorsConfig = {
+	colors: {
+		primary: {
+			100: 'hsl(86, 100%, 96%)',
+			200: 'hsl(86, 100%, 90%)',
+			500: 'hsl(86, 100%, 65%)',
+			900: 'hsl(86, 100%, 12%)',
+		},
+		secondary: {
+			100: 'hsl(252,98%,96%)',
+			/* … */
+		},
+	},
+};
+```
+
+`app.config.ts` ya importa ese archivo y hace `theme: { ...appColorsConfig }` (junto con logo y modos). **No hace falta tocar `app.config.ts`** para ajustar colores: basta con modificar las escalas en `colors.config.ts` y guardar—el logo puede seguir siendo el mismo gato, solo cambias el color del sofá.
+
+<Note>
+Cambiar un HSL a dedo es teñir el mundo de naranja por accidente; TypeScript no te juzgará, pero el diseño te mirará con la paciencia de un bibliotecario ante un libro devuelto con café.
+</Note>

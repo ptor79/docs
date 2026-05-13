@@ -1,0 +1,65 @@
+---
+title: "¿Qué es una policy?"
+description: "Unidad declarativa de permiso: acción, recurso y efecto en @wheelbase/types."
+---
+
+Una **policy** es un registro serializable que responde a: *¿qué acción puede hacer un usuario sobre qué recurso, y con qué efecto?* No es código de negocio: es **dato** que el backend traduce a reglas CASL y el front usa para mostrar u ocultar UI—la etiqueta de “no pasar” en una puerta que aún así alguien intentará empujar.
+
+## Forma en `@wheelbase/types`
+
+En el repo el contrato vive en `packages/types/src/policy.ts`:
+
+```typescript
+export enum Action {
+	Manage = 'manage',
+	Create = 'create',
+	Read = 'read',
+	Update = 'update',
+	Delete = 'delete',
+	Own = 'own',
+}
+
+export enum PolicyResource {
+	example = 'example',
+	API_KEY = 'api-key',
+}
+
+export interface Policy {
+	name: string;
+	statement: {
+		effect: 'allow' | 'disallow';
+		action: Action;
+		resource: PolicyResource;
+	};
+}
+```
+
+- **`name`**: identificador legible (p. ej. `policy.app.generate`) para logs o depuración.
+- **`statement.action`**: verbo CASL alineado con lo que comprueba `PoliciesGuard`.
+- **`statement.resource`**: dominio del permiso (añade valores nuevos en `PolicyResource` cuando crees módulos que deban autorizarse por recurso).
+- **`statement.effect`**: `allow` concede esa combinación acción/recurso; `allow` con `Manage` suele implicar el resto de acciones sobre el mismo recurso en el composable del front (ver `usePermissions.policy`).
+
+## Ejemplo en el backend
+
+Las policies concretas se agrupan en arrays por rol; un ejemplo de definición suelta está en `apps/backend/src/casl/application/policies/_example.policies.ts`:
+
+```typescript
+import { type Policy, PolicyResource } from '@wheelbase/types';
+import { Action } from 'src/casl/infrastructure/types/actions.type';
+
+export const policyGenerateApps: Policy = {
+	name: 'policy.app.generate',
+	statement: { action: Action.Create, resource: PolicyResource.example, effect: 'allow' },
+};
+```
+
+## Dónde encaja después
+
+Después de definir la policy, el universo sigue girando: toca decidir en qué cajón vive y quién la lee en voz alta.
+
+- Las policies se agrupan por **policy group** (ver [¿Qué es un policy group?](/permisos/que-es-un-policy-group)).
+- El catálogo se expone al cliente y se usa en guards: [Guards y policies en Nest](/permisos/guards-y-policies) y [Policies y policy groups (flujo completo)](/permisos/sistema-de-politicas).
+
+<Note>
+Una policy mal nombrada es como un hechizo con la pronunciación casi correcta: funciona, pero algo termina en llamas… o en logs.
+</Note>

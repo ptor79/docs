@@ -1,0 +1,104 @@
+---
+title: "¿Cómo creo un listado con filtros?"
+description: "Nuxt 4: useList con columnas, filtros, tabla y llamada al backend."
+---
+
+## Ejemplo con datos locales (demo)
+
+El id del listado debe ser el mismo en `useList` y en `:name` del organismo—como el apodo de un gemelo: si lo cambias a medias, nadie sabe a quién llaman.
+
+```vue
+<template>
+	<LayoutPage title="Usuarios">
+		<OrganismTableList :name="'list-table'" />
+	</LayoutPage>
+</template>
+
+<script lang="ts" setup>
+import { ListResponseExample } from '@base/app/types/list';
+
+const list = useList('list-table', {
+	selectable: false,
+	columns: [
+		{ name: 'id', headerName: 'forms.id' },
+		{ name: 'name', headerName: 'forms.name' },
+		{ name: 'email', headerName: 'forms.email' },
+	],
+	filters: {
+		name: 'filters',
+		fields: [
+			{
+				type: 'input',
+				name: 'username',
+				label: '',
+				placeholder: 'Buscar…',
+				inputType: 'text',
+				icons: [{ name: 'ion:search', position: 'left' }],
+				wrapperClass: 'md:col-span-3',
+			},
+			{
+				name: 'status',
+				type: 'select',
+				label: '',
+				placeholder: 'Estado',
+				options: [
+					{ value: 'inProgress', label: 'En progreso' },
+					{ value: 'rejected', label: 'Rechazado' },
+				],
+				multiple: false,
+				wrapperClass: 'md:col-span-6',
+			},
+		],
+	},
+});
+
+list.setItems(ListResponseExample);
+</script>
+```
+
+`useList` serializa filtros y paginación en la query (ver `useList.ts`: `skip`, `limit`, merge con `query.get`). Ajusta nombres de campos para que coincidan con `FindParams` del backend—si no, el servidor responderá con la educación de un muro.
+
+## Listados contra el backend
+
+Configura `endpoint` y `method` en `useList`. La respuesta debe seguir el shape `ListResponse<T>` que espera el composable (mismo contrato que `CrudService` en Nest si reutilizas ese patrón).
+
+Con la base URL en runtime (por ejemplo `NUXT_PUBLIC_API_URL` en `.env`; ver [Apuntar el front a la API](/general/api-y-runtime-config)):
+
+```typescript
+const config = useRuntimeConfig();
+
+const list = useList('shops', {
+	endpoint: `${config.public.apiUrl}/shop-example`,
+	method: 'get',
+	columns: [{ name: 'name', headerName: 'Nombre' }],
+	filters: {
+		name: 'filters',
+		fields: [
+			/* mismos nombres que query params que entienda tu CrudService */
+		],
+	},
+});
+```
+
+Si tu cliente HTTP ya antepone la base URL, puedes pasar solo la ruta:
+
+```typescript
+const list = useList('mi-lista', {
+	endpoint: `/shop-example`,
+	method: 'get',
+	columns: [{ name: 'name', headerName: 'Nombre' }],
+});
+```
+
+Aquí el listado negocia con el servidor como quien pide otra ronda: hay que alinear nombres de query con lo que el backend entiende, o la conversación termina en silencio incómodo.
+
+## Variantes de UI
+
+- Tabla: `OrganismTableList` (`apps/demo/app/pages/example/list/table/index.vue`).
+- Tarjetas: `apps/demo/app/pages/example/list/card/index.vue`.
+- Agrupado: `apps/demo/app/pages/example/list/group/index.vue`.
+- Página con KPIs: `apps/demo/app/pages/demo/index.vue`—cuando quieras que la tabla comparta escenario con números que parecen importantes hasta que alguien pregunte de dónde salieron.
+
+<Note>
+Un listado sin filtros es un festival: mucha gente, mucho ruido y poca higiene de datos. Añade filtros antes de que el backend empiece a mirarte como quien mira un tambor desbocado.
+</Note>

@@ -1,0 +1,86 @@
+---
+title: "¿Cómo funciona el sistema de policies y policy groups?"
+description: "Recursos, acciones, grupos y catálogo que expone el backend."
+---
+
+Si buscas definiciones puntuales, lee [¿Qué es una policy?](/permisos/que-es-una-policy) y [¿Qué es un policy group?](/permisos/que-es-un-policy-group). Lo siguiente resume tipos, catálogo HTTP y sesión—el mapa del tesoro, no el discurso del pirata.
+
+## ¿Qué es una policy en el paquete `types`?
+
+Un nombre legible más un **statement** con efecto, acción y recurso—tres palabras que suenan a contrato y huelen a responsabilidad compartida:
+
+```typescript
+// packages/types/src/policy.ts (resumen)
+export enum Action {
+	Manage = 'manage',
+	Create = 'create',
+	Read = 'read',
+	Update = 'update',
+	Delete = 'delete',
+	Own = 'own',
+}
+
+export enum PolicyResource {
+	example = 'example',
+	API_KEY = 'api-key',
+}
+
+export interface Policy {
+	name: string;
+	statement: {
+		effect: 'allow' | 'disallow';
+		action: Action;
+		resource: PolicyResource;
+	};
+}
+```
+
+Añade valores nuevos a `PolicyResource` cuando crees un módulo de dominio que deba autorizarse de forma fina—cada recurso nuevo es un vecino: conviene presentarlo al comité de vecinos antes de que alquile habitación sin contrato.
+
+## ¿Qué es un policy group?
+
+Conjunto de policies por **rol lógico** (admin, superadmin, etc.). En el paquete `types` existe el enum `PolicyGroupName` (`superadmin`, `admin`, `default` en el type compartido). El backend define qué lista de policies corresponde a cada grupo:
+
+```typescript
+// apps/backend/src/casl/infrastructure/types/polices.ts
+import { ADMIN_POLICY_GROUP } from 'src/casl/application/policy-groups/admin.policies';
+import { SUPER_ADMIN_POLICY_GROUP } from 'src/casl/application/policy-groups/super-admin.policies';
+
+const POLICY_GROUPS: { [key in PolicyGroupName]: Policy[] } = {
+	[PolicyGroupName.superAdmin]: SUPER_ADMIN_POLICY_GROUP,
+	[PolicyGroupName.admin]: ADMIN_POLICY_GROUP,
+};
+
+export default POLICY_GROUPS;
+```
+
+Las listas `ADMIN_POLICY_GROUP` / `SUPER_ADMIN_POLICY_GROUP` son arrays de objetos `Policy`; el ejemplo `_example.policies.ts` muestra cómo declarar una policy concreta sobre `PolicyResource.example`.
+
+## ¿Qué expone la API al cliente?
+
+El controlador CASL devuelve el catálogo agrupado y los recursos conocidos:
+
+```typescript
+// apps/backend/src/casl/infrastructure/casl.controller.ts (ideas)
+@Get('/policies')
+getPolicies() {
+	return POLICY_GROUPS;
+}
+
+@Get('/resources')
+getResources() {
+	return Object.values(PolicyResource);
+}
+```
+
+El front puede hidratar su estado con esas rutas (ver [Configurar permisos en la app Nuxt 4](/permisos/configurar-permisos-en-la-app))—el cliente bebe del grifo; el servidor decide si el agua está potable.
+
+## ¿Qué lleva el usuario en el JWT / sesión?
+
+El tipo de usuario en `packages/types` incluye `policyGroups` y opcionalmente `policies` personalizadas; el `PoliciesGuard` del backend trata **superadmin** como bypass total antes de evaluar CASL—el equivalente a tener la llave maestra y, encima, buena educación.
+
+Al añadir grupos nuevos, revisa que el enum `PolicyGroupName` del backend (`src/casl/application/types/policy-groups-names.type.ts`) y el de `@wheelbase/types` sigan alineados; si divergen, JWT y compilación fallarán de formas poco obvias, como errores que solo aparecen los viernes.
+
+<Note>
+Si el JWT miente, el guard no discute filosofía: corta. La coherencia entre enums es, por tanto, un acto de caridad hacia tu yo del futuro.
+</Note>

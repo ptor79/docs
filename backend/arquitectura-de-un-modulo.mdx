@@ -1,0 +1,30 @@
+---
+title: "¿Cómo está organizado un módulo backend?"
+description: "domain, application e infrastructure en NestJS y por qué separarlos."
+---
+
+## Capas
+
+Las carpetas no son moda pasajera: son acuerdos para que, cuando TypeORM y HTTP discutan a voces, la lógica de negocio pueda leer el periódico en paz.
+
+| Carpeta | Contenido típico | Motivo |
+|---------|------------------|--------|
+| **domain** | Modelos de dominio, excepciones de negocio | Sin dependencias de HTTP ni ORM |
+| **application** | Servicios, DTOs con validación, casos de uso | Orquestación reutilizable en tests |
+| **infrastructure** | Controllers, `EntitySchema`, guards concretos del módulo | Adaptadores al framework |
+
+Así cambias TypeORM o rutas sin tocar reglas de negocio—el truco viejo de mover los muebles sin despertar al gato.
+
+## Ejemplo real: `shop-example`
+
+- `shop-example.module.ts` — registra controller, service y `TypeOrmModule.forFeature([ShopExampleSchema])`.
+- `infrastructure/shop-example.controller.ts` — rutas HTTP, guards JWT + policies, `@RunInTransaction()` donde aplique.
+- `application/shop-example.service.ts` — extiende `CrudService<ShopExample>` y métodos `createNew`, `update`, `delete`.
+- `application/dto/create.dto.ts` — clase que implementa el interface de `@wheelbase/dto`.
+- `infrastructure/shop-example.schema.ts` — `EntitySchema<ShopExample>` importando el type desde `@wheelbase/types`.
+
+La constante `APP_MODULES.shopExample` alinea **nombre de entidad TypeORM**, **prefijo de ruta** y tabla—tres hermanos que deberían llevar el mismo apellido para evitar dramas genealógicos.
+
+<Note>
+Separar capas no evita bugs; solo hace que, cuando aparezcan, tengan que hacer cola ordenada en lugar de asaltar el buffet.
+</Note>

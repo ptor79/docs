@@ -1,0 +1,41 @@
+---
+title: "¿Cómo mapeo el modelo compartido a esquema TypeORM?"
+description: "EntitySchema genérico alineado con @wheelbase/types."
+---
+
+`EntitySchema<Modelo>` es el espejo honesto del interface: si te peinas distinto en `types`, el reflejo chilla.
+
+## Ejemplo
+
+```typescript
+import { EntitySchema } from 'typeorm';
+import type { ShopExample } from '@wheelbase/types';
+import BaseSchemaWithOwners from 'src/common/infrastructure/orm/base.schema';
+import { APP_MODULES } from 'src/common/infrastructure/constants';
+
+const ShopExampleSchema = new EntitySchema<ShopExample>({
+	name: APP_MODULES.shopExample,
+	tableName: APP_MODULES.shopExample,
+	columns: {
+		...BaseSchemaWithOwners,
+		name: { type: String, unique: true, nullable: false },
+		address: { type: 'json', nullable: true },
+		phone: { type: String, default: false },
+		description: { type: String, default: false },
+		holidays: { type: 'json', nullable: true },
+		openingHours: { type: 'json', nullable: true },
+	},
+});
+
+export default ShopExampleSchema;
+```
+
+## Buenas prácticas
+
+- Importa el modelo como **`type`** desde `@wheelbase/types` para no arrastrar valores en runtime—los fantasmas pesan poco, pero TypeScript los detecta.
+- Reutiliza fragmentos comunes (`BaseSchemaWithOwners`, etc.) para `id`, `owners`, timestamps y versionado optimista si aplica.
+- Mantén **nombres de columna** alineados con lo que el servicio escribe (el `CrudService` usa el nombre de módulo como clave de repositorio). Si no, el ORM te ignora con la cortesía glacial de un muro.
+
+<Note>
+Un `EntitySchema` mal alineado es como un mapa del tesoro con la X en el océano: emocionante al principio, húmedo al final.
+</Note>

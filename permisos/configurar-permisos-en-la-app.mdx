@@ -1,0 +1,68 @@
+---
+title: "¿Cómo configuro los permisos en la app Nuxt 4?"
+description: "Feature flag, carga de policies desde la API y comprobaciones en runtime."
+---
+
+## ¿Dónde se activa el sistema de permisos?
+
+En **`defineAppConfig`** de tu app (`apps/demo/app/app.config.ts` o `apps/frontend/app/app.config.ts`), bloque `auth`:
+
+```typescript
+export default defineAppConfig({
+	auth: {
+		enabled: true,
+		permissionsSystemEnabled: true,
+		// ...
+	},
+});
+```
+
+Si `permissionsSystemEnabled` es `false`, el composable `usePermissions()` considera que **no hay control**: `policy()` y `policyGroup()` devuelven `true` y no hace falta cargar nada—la anarquía benigna, ideal para demos y para quien confía demasiado en la bondad humana.
+
+## ¿Quién carga las policies desde el backend?
+
+`usePermissions().load()` llama a `/casl/policies` y `/casl/resources` cuando el flag está activo:
+
+```typescript
+// packages/frontend-base/app/composables/usePermissions.ts (idea)
+const load = async () => {
+	if (!appConfig.auth?.permissionsSystemEnabled) {
+		return;
+	}
+	const policiesResponse = await policiesApi.find();
+	if (policiesResponse.data.value) {
+		appPolicies.value = policiesResponse.data.value;
+	}
+	const resourcesResponse = await policiesApi.findResources();
+	if (resourcesResponse.data.value) {
+		appResources.value = resourcesResponse.data.value;
+	}
+};
+```
+
+Esto se invoca automáticamente en `app.vue` de `frontend-base`—menos trabajo manual, más tiempo para discutir si el café del office es bebible.
+
+## ¿Cómo compruebo un permiso en un componente?
+
+```vue
+<script setup lang="ts">
+import { Action, PolicyResource, PolicyGroupName } from '@wheelbase/types';
+
+const { policy, policyGroup } = usePermissions();
+
+const canEdit = computed(() =>
+	policy({ action: Action.Update, resource: PolicyResource.example }),
+);
+const isAdminGroup = computed(() => policyGroup(PolicyGroupName.admin));
+</script>
+```
+
+`Action.Manage` en las policies del usuario **implica** acceso a acciones más concretas sobre el mismo recurso (ver la lógica en `usePermissions.policy`).
+
+## ¿Y el superadmin?
+
+Si el usuario tiene el grupo `PolicyGroupName.superAdmin`, las comprobaciones del composable devuelven `true` sin mirar policies individuales—privilegio con mayúsculas, úsalo con la prudencia de quien sabe que los dioses pequeños miran.
+
+<Note>
+Desactivar permisos en config no borra el módulo CASL del backend; solo hace que el front finja que todo el mundo es mayor de edad en la feria.
+</Note>

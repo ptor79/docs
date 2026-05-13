@@ -1,0 +1,37 @@
+---
+title: "¿Cómo protejo rutas con policies?"
+description: "Nuxt 4: definePageMeta policies y middleware policy del paquete base."
+---
+
+## Meta en la página
+
+Declara qué recurso y acción exige la ruta (deben existir en `PolicyResource` / `Action` de `@wheelbase/types`)—nada de “aquí manda la buena voluntad”; aquí manda el enum.
+
+```vue
+<script lang="ts" setup>
+import { Action, PolicyResource } from '@wheelbase/types';
+
+definePageMeta({
+	middleware: ['policy'],
+	policies: [{ action: Action.Read, resource: PolicyResource.example }],
+});
+</script>
+```
+
+## Middleware `policy`
+
+`packages/frontend-base/app/middleware/policy.ts` lee `to.meta.policies`, llama a `usePermissions().policy(...)` y hace `abortNavigation` si no cumple. Los superadmin saltan la comprobación—porque alguien tiene que poder apagar incendios, aunque a veces encienda velas sin querer.
+
+Asegúrate de registrar el middleware en `nuxt.config` de la base o de tu app si usas nombres distintos. El middleware mal nombrado es como un perro al que llamas “Ven” y nunca viene: técnicamente existe, prácticamente no.
+
+## Policy groups en rutas
+
+`packages/frontend-base/app/middleware/policyGroup.ts` comprueba `definePageMeta({ policyGroups: [...] })` frente a los grupos del usuario. Úsalo cuando el corte sea por rol (`admin`, `superadmin`, etc.) y no por permiso fino.
+
+## Recuerda
+
+<Note>
+El **sidebar** solo oculta enlaces; **middleware** es quien evita que se cargue la vista sin permiso. Para entradas del menú según rol o policy, ver [Configurar el sidebar](/general/configurar-sidebar).
+
+Ocultar en menú sin bloquear ruta es como poner un cartel de “cerrado” en la ventana mientras la puerta sigue sin cerradura: útil para UX, inútil contra curiosos con URL.
+</Note>

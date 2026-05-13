@@ -1,0 +1,21 @@
+---
+title: "¿Cómo apunto el front a la API?"
+description: "Nuxt 4: runtimeConfig pública, useApi y alineación con el backend."
+---
+
+## ¿Dónde declaro la URL base?
+
+Crea un archivo `.env` en `apps/frontend`. Ahí vive la URL que el runtime expondrá al navegador; trátala con el mismo respeto que a un gato: no la asustes en público y no la subas al repositorio si lleva secretos.
+
+```env
+NUXT_PUBLIC_API_URL=http://localhost:4200
+NUXT_PUBLIC_ENV=dev
+```
+
+Cuando el front y el back vivan en puertos distintos, recuerda que CORS no es un monstruo bajo la cama: es un portero con lista de invitados.
+
+Para `useList` contra Nest (`endpoint`, `method`, shape `ListResponse`), ver [Listados contra el backend](/frontend/crear-listado-con-filtros#listados-contra-el-backend).
+
+<Note>
+Un `.env` es como un gato: aparece donde menos lo esperas, duerme encima de la configuración ajena y nadie admite haberlo alimentado con secretos en claro.
+</Note>

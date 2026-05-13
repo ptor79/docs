@@ -1,0 +1,62 @@
+---
+title: "¿Qué es un policy group?"
+description: "Conjunto de policies por rol: catálogo en backend y grupos en el usuario."
+---
+
+Un **policy group** es un **conjunto de policies** asociado a un **rol lógico** (por ejemplo admin o superadmin). Sirve para agrupar permisos sin tener que leer el alfabeto entero en cada request—como un menú del día: menos elección, más digestión.
+
+Concretamente:
+
+- Publicar un **catálogo** fijo por entorno (`/casl/policies`) que el front puede cachear.
+- Saber, por el JWT, **en qué buckets** está el usuario (`policyGroups: PolicyGroupName[]`) sin listar todas las policies a mano en cada request.
+
+## Enum compartido: `PolicyGroupName`
+
+En `packages/types` existen valores como `superadmin`, `admin` y `default` (revisa `packages/types/src/policy-group-name.ts` en tu checkout). El usuario autenticado lleva uno o varios de esos valores en el modelo `User`—como carnets de biblioteca: pocos, pero suficientes para armar novela.
+
+## Catálogo en el backend
+
+El backend mapea cada clave de grupo a un **array de `Policy`**:
+
+```typescript
+// apps/backend/src/casl/infrastructure/types/polices.ts (idea)
+import { ADMIN_POLICY_GROUP } from 'src/casl/application/policy-groups/admin.policies';
+import { SUPER_ADMIN_POLICY_GROUP } from 'src/casl/application/policy-groups/super-admin.policies';
+
+const POLICY_GROUPS: { [key in PolicyGroupName]: Policy[] } = {
+	[PolicyGroupName.superAdmin]: SUPER_ADMIN_POLICY_GROUP,
+	[PolicyGroupName.admin]: ADMIN_POLICY_GROUP,
+};
+
+export default POLICY_GROUPS;
+```
+
+`SUPER_ADMIN_POLICY_GROUP` y `ADMIN_POLICY_GROUP` son simples arrays de objetos que cumplen el interface `Policy` (ver [¿Qué es una policy?](/permisos/que-es-una-policy)).
+
+## Policy group frente a una policy suelta
+
+| Concepto | Uso típico |
+|----------|------------|
+| **Policy** | Permiso fino: “puede `Update` sobre `example`”. |
+| **Policy group** | Paquete de defaults por rol; el usuario **hereda** las policies del grupo (más las suyas si las guardáis en el modelo). |
+
+## Asignar o quitar grupos a un usuario
+
+El servicio de permisos persiste en el array `policyGroups` del usuario:
+
+```typescript
+await permissionsService.addGroupToUser(userId, PolicyGroupName.admin);
+await permissionsService.removeGroupToUser(userId, PolicyGroupName.admin);
+```
+
+En Nuxt, `usePermissions().policyGroup(...)` y el **sidebar** (`policyGroups` en `SidebarRoute`) comprueban esos valores sin sustituir a CASL en el servidor—el front hace de cartel; el back, de muro.
+
+## Siguientes lecturas
+
+- [¿Qué es una policy?](/permisos/que-es-una-policy)
+- [Flujo completo y API](/permisos/sistema-de-politicas)
+- [Configurar permisos en la app](/permisos/configurar-permisos-en-la-app)
+
+<Note>
+Los grupos son atajos mentales: potentes, pero si los mezclas con nombres vagos, acabarás con un “admin” que en realidad es “alguien que una vez arregló el Wi‑Fi”.
+</Note>

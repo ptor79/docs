@@ -1,0 +1,82 @@
+---
+title: "¿Cómo configuro el sidebar?"
+description: "Rutas en app.config, submenús y visibilidad por policy o policy group."
+---
+
+## ¿De dónde salen las entradas del menú?
+
+De **`defineAppConfig`** en tu app Nuxt 4, clave `sidebar.routes`. No es decoración: es el índice de un libro que, con suerte, alguien más leerá además de tú.
+
+Ejemplo real de `apps/demo/app/app.config.ts`:
+
+```typescript
+export default defineAppConfig({
+	sidebar: {
+		routes: [
+			{
+				icon: 'ion:home-outline',
+				alt: 'sidebar.home',
+				path: '/example',
+			},
+			{
+				icon: 'ion:documents-outline',
+				alt: 'sidebar.pages.title',
+				path: '/example/page',
+				routes: [
+					{ icon: 'ion:log-in-outline', alt: 'sidebar.pages.routes.login', path: '/login' },
+				],
+			},
+		],
+	},
+});
+```
+
+- `alt` suele ser **clave i18n** (traducciones en `locales`).
+- `routes` anidadas forman un **submenú** desplegable.
+
+## ¿Cómo oculto un ítem según rol o policy?
+
+El tipo `SidebarRoute` admite `policyGroups` y `policies`. `useSidebar().renderItem` combina usuario + `usePermissions()` como un portero educado que aún así deja pasar al que conoce el callejón.
+
+```typescript
+// packages/frontend-base/app/composables/useSidebar.ts (resumen)
+const renderItem = (route: SidebarRoute) => {
+	if (auth.data.value?.policyGroups?.includes(PolicyGroupName.superAdmin)) {
+		return true;
+	}
+	if (route.policyGroups) {
+		ret = ret && permissions.policyGroup(...route.policyGroups);
+	}
+	if (route.policies) {
+		ret = ret && permissions.policy(...route.policies);
+	}
+	return ret;
+};
+```
+
+Ejemplo de entrada solo para admin:
+
+```typescript
+import { PolicyGroupName } from '@wheelbase/types';
+
+{
+	icon: 'ion:hammer-outline',
+	alt: 'sidebar.demo',
+	path: '/demo',
+	policyGroups: [PolicyGroupName.admin],
+}
+```
+
+<Note>
+**Importante:** esto **no bloquea** la URL si alguien escribe la ruta a mano; solo controla visibilidad en el sidebar. Para bloqueo de navegación usa middleware (ver [Proteger rutas con policies](/permisos/rutas-middleware-permisos)).
+
+El sidebar es cartelera, no muralla: quien memoriza la URL entra como quien conoce la puerta de servicio de un restaurante famoso.
+</Note>
+
+## ¿Puedo mutar el menú en runtime?
+
+Sí: `useSidebar()` expone `addRoute`, `addSubRoute`, `removeRoute`, `resetRoutes`—útil cuando el menú crece como maleza y prefieres podarla desde código en lugar de desde cisma de equipo.
+
+## ¿Cómo desactivo el sidebar entero?
+
+`appConfig.sidebar.disabled` (si está definido, `useSidebar` expone `isDisabled`). A veces la mejor UI es la que desaparece, como el técnico de sonido cuando todo va bien.

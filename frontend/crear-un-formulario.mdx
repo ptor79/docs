@@ -1,0 +1,272 @@
+---
+title: "¿Cómo creo un formulario?"
+description: "Nuxt 4: OrganismCustomForm, FormConfig, Yup, defineModel y repetidores."
+---
+
+## Plantilla mínima
+
+`OrganismCustomForm` es el burócrata amable: tú le das `FormConfig` y un `v-model`, él pide los sellos (Yup) antes de dejar pasar el payload.
+
+```vue
+<template>
+	<LayoutPage title="Alta">
+		<OrganismCustomForm v-model="values" :config="config" :show-button="true" @form:save="onSave" />
+	</LayoutPage>
+</template>
+
+<script lang="ts" setup>
+import * as Yup from 'yup';
+import type { FormConfig } from '@base/app/types/form-config';
+
+const config: FormConfig = {
+	name: 'alta-cliente',
+	fields: [
+		{
+			name: 'nombre',
+			type: 'input',
+			label: 'Nombre',
+			inputType: 'text',
+			validations: Yup.string().required(),
+		},
+		{
+			name: 'notas',
+			type: 'textarea',
+			label: 'Notas',
+			validations: Yup.string().max(500),
+		},
+	],
+};
+
+const values = ref({
+	nombre: '',
+	notas: '',
+});
+
+const onSave = async () => {
+	await $fetch('/api/clientes', { method: 'POST', body: values.value });
+};
+</script>
+```
+
+## Con `defineModel`, `isLoading` y permiso en el botón
+
+Mismo organismo, pero el padre posee el estado (`v-model`), muestras carga y solo enseñas **Guardar** si el usuario trae el sello correcto en el pasaporte (Create o Update sobre el recurso).
+
+```vue
+<template>
+	<div>
+		<OrganismCustomForm
+			v-model="model"
+			:config="formConfig"
+			:show-button="showSaveButton"
+			:is-loading="isLoading"
+			@form:save="onSave"
+		/>
+	</div>
+</template>
+
+<script setup lang="ts">
+import type { FormConfig } from '@base/app/types/form-config';
+import { Action, PolicyResource } from '@wheelbase/types';
+import * as Yup from 'yup';
+
+const { t } = useI18n();
+const permissions = usePermissions();
+
+const emit = defineEmits<{
+	(e: 'form:save'): void;
+}>();
+
+const model = defineModel<{ title: string; notes?: string }>({
+	required: true,
+	default: () => ({ title: '', notes: '' }),
+});
+
+const props = defineProps<{
+	isLoading?: boolean;
+}>();
+
+const showSaveButton = computed(
+	() =>
+		permissions.policy({ resource: PolicyResource.example, action: Action.Create }) ||
+		permissions.policy({ resource: PolicyResource.example, action: Action.Update }),
+);
+
+const formConfig: FormConfig = {
+	name: 'example-item-form',
+	fields: [
+		{
+			type: 'input',
+			name: 'title',
+			label: t('forms.title'),
+			inputType: 'text',
+			validations: Yup.string().required(),
+		},
+		{
+			type: 'textarea',
+			name: 'notes',
+			label: t('forms.notes'),
+			validations: Yup.string().optional(),
+		},
+	],
+};
+
+const onSave = () => {
+	emit('form:save');
+};
+</script>
+```
+
+## Ejemplo avanzado: repetidor, dropdown, archivo y modo edición
+
+Patrón de formulario de dominio: **tipos propios**, **opciones** (aquí estáticas; en producción saldrán de tu API como conejo de sombrero), **Yup condicionado** con `editMode`, **cabecera** y **repeater** con subformulario (nombre + `Asset` para la imagen).
+
+```vue
+<template>
+	<div>
+		<OrganismCustomForm
+			v-model="model"
+			:config="formConfig"
+			:show-button="showSaveButton"
+			:is-loading="isLoading"
+			@form:save="onSave"
+		/>
+	</div>
+</template>
+
+<script setup lang="ts">
+import type { FormConfig } from '@base/app/types/form-config';
+import { Action, PolicyResource, type Asset } from '@wheelbase/types';
+import * as Yup from 'yup';
+
+export interface ExampleSubareaForm {
+	name: string;
+	img?: Asset;
+}
+
+export interface ExampleZoneForm {
+	name: string;
+	description?: string;
+	modelId: string;
+	subareas: ExampleSubareaForm[];
+}
+
+const { t } = useI18n();
+const permissions = usePermissions();
+
+const emit = defineEmits<{
+	(e: 'form:save'): void;
+}>();
+
+const model = defineModel<Partial<ExampleZoneForm>>({
+	required: true,
+	default: () => ({
+		name: '',
+		description: '',
+		modelId: '',
+		subareas: [],
+	}),
+});
+
+const props = defineProps<{
+	isLoading?: boolean;
+	/** Si true, se omiten validaciones Yup (p. ej. datos ya validados en servidor). */
+	editMode?: boolean;
+}>();
+
+const showSaveButton = computed(() =>
+	props.editMode
+		? permissions.policy({ resource: PolicyResource.example, action: Action.Update })
+		: permissions.policy({ resource: PolicyResource.example, action: Action.Create }),
+);
+
+const modelOptions = [
+	{ label: 'Línea A', value: 'line-a' },
+	{ label: 'Línea B', value: 'line-b' },
+];
+
+const formConfig: FormConfig = {
+	name: 'example-zone-form',
+	fields: [
+		{
+			type: 'input',
+			label: t('exampleZone.name'),
+			name: 'name',
+			inputType: 'text',
+			...(props.editMode ? {} : { validations: Yup.string().required(t('exampleZone.nameRequired')) }),
+		},
+		{
+			type: 'textarea',
+			label: t('exampleZone.description'),
+			name: 'description',
+			inputType: 'text',
+			...(props.editMode ? {} : { validations: Yup.string().optional().nullable() }),
+		},
+		{
+			type: 'dropdown',
+			label: t('exampleZone.model'),
+			name: 'modelId',
+			options: modelOptions,
+			...(props.editMode ? {} : { validations: Yup.string().required(t('exampleZone.modelRequired')) }),
+		},
+		{
+			type: 'header',
+			name: 'subareasHeader',
+			size: 'h1',
+			label: t('exampleZone.subareas'),
+		},
+		{
+			type: 'repeater',
+			label: t('exampleZone.subarea'),
+			name: 'subareas',
+			form: {
+				name: 'subarea',
+				enableAutofill: false,
+				fields: [
+					{
+						type: 'input',
+						label: t('exampleZone.subareaName'),
+						name: 'name',
+						inputType: 'text',
+						...(props.editMode
+							? {}
+							: {
+									validations: Yup.string().required(t('exampleZone.subareaNameRequired')),
+								}),
+					},
+					{
+						type: 'file',
+						label: t('exampleZone.img'),
+						name: 'img',
+						accept: 'image/*',
+						...(props.editMode
+							? {}
+							: {
+									validations: Yup.mixed().required(t('exampleZone.imgRequired')),
+								}),
+					},
+				],
+			},
+		},
+	],
+};
+
+const onSave = () => {
+	emit('form:save');
+};
+</script>
+```
+
+Sustituye `modelOptions` por el resultado de tu API (por ejemplo mapeando `results` de un listado Nest) y añade las claves `exampleZone.*` en tus locales.
+
+## Más variaciones en el repo
+
+`apps/demo/app/pages/example/form.vue` es el circo completo: datepickers, repeater anidado, dropdown múltiple, tags, tiptap, switch y autofill. Entra, roba el truco que necesites y sal antes de que el payaso te invite a refactorizar su carrito.
+
+## Tipado alineado con `@wheelbase/dto`
+
+Si tu endpoint Nest usa un `CreateXDto` del paquete `dto`, tipa `values` o `defineModel` con esa interfaz (o `Partial<>` en edición) para que el payload coincida con lo que valida `class-validator` en el backend. El compilador no aplaude, pero tampoco te deja solo en la habitación con un 400 misterioso.
+
+<Note>
+Todo formulario cree que el usuario leerá el texto de ayuda; el usuario cree que el formulario adivinará su intención. Ambas creencias prosperan, como el musgo en los teclados.
+</Note>
