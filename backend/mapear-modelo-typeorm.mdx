@@ -32,10 +32,10 @@ export default ShopExampleSchema;
 
 ## Buenas prácticas
 
-- Importa el modelo como **`type`** desde `@wheelbase/types` para no arrastrar valores en runtime—los fantasmas pesan poco, pero TypeScript los detecta.
+- Importa el modelo como **`type`** desde `@wheelbase/types` para no arrastrar valores en runtime.
 - Reutiliza fragmentos comunes (`BaseSchemaWithOwners`, etc.) para `id`, `owners`, timestamps y versionado optimista si aplica.
 - Mantén **nombres de columna** alineados con lo que el servicio escribe (el `CrudService` usa el nombre de módulo como clave de repositorio). Si no, el ORM te ignora con la cortesía glacial de un muro.
 
 <Note>
-Un `EntitySchema` mal alineado es como un mapa del tesoro con la X en el océano: emocionante al principio, húmedo al final.
+  Un `EntitySchema` mal alineado es como un mapa del tesoro con la X en el océano: emocionante al principio, húmedo al final.
 </Note>
